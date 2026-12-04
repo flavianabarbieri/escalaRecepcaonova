@@ -690,7 +690,10 @@
       textoResultado.textContent = `${base}${feriado ? ` • Feriado: ${feriado}` : ''}${feriasEquipe.length ? ` • De férias: ${feriasEquipe.join(', ')}` : ''}`;
       carregarAnotacao();
       const turno=isoLocal(data)<INICIO_ESCALA?'Sem escala':diasEntreIso(INICIO_ESCALA,isoLocal(data))%2===0?'Turno A':'Turno B';
-      document.querySelector('#resumoTurno').textContent=turno+' • Controle de acesso A: vaga em contratação (não cadastrada como colaborador).';
+      const resumoTurno=document.querySelector('#resumoTurno');
+      resumoTurno.textContent=`${turno==='Sem escala'?'Escala ainda não iniciada':turno} — ${formatarDataIso(isoLocal(data))}`;
+      resumoTurno.style.background=turno==='Turno A'?'#e6f3ec':turno==='Turno B'?'#e8f1ff':'#edf1ef';
+      resumoTurno.style.color=turno==='Turno A'?'#075d34':turno==='Turno B'?'#0756ae':'#687a72';
     }
     function renderizar() {
       const chave = chaveMes(mesVisivel), bloco = ESCALA[chave];
