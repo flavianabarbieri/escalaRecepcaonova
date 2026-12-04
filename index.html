@@ -179,7 +179,7 @@
       </section>
       <section class="configuracoes" id="configuracoes" hidden>
         <h2>Editar equipe</h2>
-        <p>Altere os dados da equipe ou adicione colaboradores. Para mudar a jornada de um colaborador existente, use Alterar escala / Histórico.</p>
+        <p>Altere os dados da equipe ou adicione colaboradores. Antes do início da escala, ajuste o turno e horário diretamente aqui. Depois, use Alterar escala / Histórico para mudanças futuras.</p>
         <div id="configLinhas"></div>
         <div class="config-acoes"><button class="adicionar" id="btnAdicionarColaborador" type="button">+ Adicionar colaborador</button><button class="cancelar" id="btnCancelar" type="button">Cancelar</button><button class="salvar" id="btnSalvar" type="button">Salvar alterações</button></div>
       </section>
@@ -727,10 +727,11 @@
     pessoa.addEventListener('change',renderizar);
     function linhaConfiguracao(id,c={}) {
       const fixo=configEquipe[id]?'data-base-fixa disabled':'';
+      const jornadaFixa=configEquipe[id] && isoLocal(new Date()) >= (c.admissao||INICIO_ESCALA)?fixo:'';
       const carga=c.cargaHoraria||'turno_a';
       const opcoes=Object.entries(tiposVig).map(([v,t])=>`<option value="${v}" ${v===carga?'selected':''}>${t}</option>`).join('');
       const horas=['07:00 às 19:00','06:30 às 18:30','08:00 às 17:24'].map(h=>`<option ${h===(c.semana||'07:00 às 19:00')?'selected':''}>${h}</option>`).join('');
-      return `<div class="config-grid" data-id="${escaparHtml(id)}"><div><label>NOME</label><input class="cfg-nome" value="${escaparHtml(c.nome||'')}"></div><div><label>SETOR</label><input class="cfg-setor" value="${escaparHtml(c.setor||'')}"></div><div><label>TIPO DE ESCALA</label><select class="cfg-carga" ${fixo}>${opcoes}</select></div><div><label>HORÁRIO</label><select class="cfg-semana" ${fixo}>${horas}</select></div><div><label>INÍCIO DO CADASTRO</label><input type="date" class="cfg-admissao" min="${INICIO_ESCALA}" max="2030-12-31" value="${c.admissao||INICIO_ESCALA}" ${fixo}></div><button class="remover-colaborador" type="button">Remover</button></div>`;
+      return `<div class="config-grid" data-id="${escaparHtml(id)}"><div><label>NOME</label><input class="cfg-nome" value="${escaparHtml(c.nome||'')}"></div><div><label>SETOR</label><input class="cfg-setor" value="${escaparHtml(c.setor||'')}"></div><div><label>TIPO DE ESCALA</label><select class="cfg-carga" ${jornadaFixa}>${opcoes}</select></div><div><label>HORÁRIO</label><select class="cfg-semana" ${jornadaFixa}>${horas}</select></div><div><label>INÍCIO DO CADASTRO</label><input type="date" class="cfg-admissao" min="${INICIO_ESCALA}" max="2030-12-31" value="${c.admissao||INICIO_ESCALA}" ${fixo}></div><button class="remover-colaborador" type="button">Remover</button>${configEquipe[id]?`<button class="configurar alterar-jornada" type="button">Alterar jornada / Histórico</button>`:""}</div>`;
     }
     function abrirConfiguracoes() {
       configLinhas.innerHTML = pessoasDisponiveis().map(id=>linhaConfiguracao(id,configEquipe[id])).join('');
@@ -745,6 +746,8 @@
     });
     configLinhas.addEventListener('change',e=>{if(e.target.matches('.cfg-carga')){const h=e.target.closest('[data-id]').querySelector('.cfg-semana');h.value=e.target.value==='administrativo'?'08:00 às 17:24':'07:00 às 19:00';}});
     configLinhas.addEventListener('click',e=>{
+      const atalho=e.target.closest('.alterar-jornada');
+      if(atalho){if(!exigirSincronizacao())return; if(!confirm('Abrir histórico? Alterações ainda não salvas em Editar equipe serão descartadas.'))return; pessoa.value=atalho.closest('[data-id]').dataset.id; renderizar(); vig('btnVigencia').click(); return;}
       const botao=e.target.closest('.remover-colaborador');
       if (!botao) return;
       const total=configLinhas.querySelectorAll('[data-id]').length;
@@ -762,8 +765,9 @@
         if(!nome && !anterior)continue;
         const carga=linha.querySelector('.cfg-carga').value, h=linha.querySelector('.cfg-semana').value, admissao=linha.querySelector('.cfg-admissao').value;
         if(!anterior && (!admissao||admissao<INICIO_ESCALA||admissao>dataInput.max))return alert('Informe uma data de início válida.');
-        if(!anterior && ((carga==='administrativo')!==(h==='08:00 às 17:24')))return alert('Selecione um horário compatível com a jornada.');
-        novaEquipe[id]={...(anterior||{cargaHoraria:carga,semana:h,sabado:carga==='administrativo'?'Folga':h,domingo:carga==='administrativo'?'Folga':h,admissao,feriasPeriodos:[],historicoEscalas:[]}),nome:nome||anterior.nome,setor:linha.querySelector('.cfg-setor').value.trim()};
+        if(((carga==='administrativo')!==(h==='08:00 às 17:24')))return alert('Selecione um horário compatível com a jornada.');
+        const podeCorrigir=!anterior || isoLocal(new Date()) < (anterior.admissao||INICIO_ESCALA);
+        novaEquipe[id]={...(anterior||{admissao,feriasPeriodos:[],historicoEscalas:[]}),...(podeCorrigir?{cargaHoraria:carga,semana:h,sabado:carga==='administrativo'?'Folga':h,domingo:carga==='administrativo'?'Folga':h}:{}),nome:nome||anterior.nome,setor:linha.querySelector('.cfg-setor').value.trim()};
       }
     if(!Object.keys(novaEquipe).length) return alert('Informe o nome de pelo menos um colaborador.');
       configEquipe=novaEquipe;
