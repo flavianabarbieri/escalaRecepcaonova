@@ -135,6 +135,12 @@
     .vigencia-item button { padding:0 12px; min-height:36px; }
     @media(max-width:700px) { .vigencia-grid {grid-template-columns:1fr} .vigencia-item {align-items:flex-start;flex-direction:column} .vigencia-atalho button {width:100%} }
    .dia.tem-ferias-equipe.aniversario {min-height:125px} .dia.tem-ferias-equipe.aniversario .ferias-nomes {top:56px;bottom:auto} .dia:disabled{cursor:default} .config-acoes{flex-wrap:wrap}
+    /* Ferias: uma linha por colaborador, sem sobrepor os indicadores. */
+    .dia.tem-ferias-equipe { display:flex; flex-direction:column; padding-top:34px; padding-bottom:37px; min-width:0; }
+    .dia.tem-ferias-equipe.aniversario { padding-top:59px; }
+    .ferias-lista-dia { display:flex; flex-direction:column; gap:3px; width:100%; min-width:0; }
+    .ferias-nome { display:block; padding:3px 4px; border-radius:6px; color:#8a430c; background:#ffead1; font-size:.66rem; font-weight:800; line-height:1.2; overflow-wrap:anywhere; white-space:normal; }
+    @media(max-width:700px){.dia.tem-ferias-equipe{padding-bottom:32px}.ferias-nome{font-size:.58rem;padding:3px 2px}}
     </style>
 </head>
 <body>
@@ -218,7 +224,7 @@
     const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     const hoje = new Date();
     const INICIO_ESCALA = '2026-12-14';
-    const primeira = '2026-12', ultima = '2030-12';
+    const primeira = '2025-12', ultima = '2030-12';
     const CHAVE_EQUIPE = 'escalaEquipeRecepcaoAB2026V1';
     const CHAVE_ANOTACOES = 'escalaAnotacoesRecepcaoAB2026V1';
     const SUPABASE_URL = 'https://nfjbgwrogpzuhgufpxol.supabase.co';
@@ -641,7 +647,7 @@
 
     
     mesVisivel = dentroDaBase(hoje) ? new Date(hoje.getFullYear(),hoje.getMonth(),1) : new Date(Number(primeira.slice(0,4)),Number(primeira.slice(5))-1,1);
-    dataInput.min = INICIO_ESCALA;
+    dataInput.min = `${primeira}-01`;
     const fimUltimoMes = new Date(Number(ultima.slice(0,4)), Number(ultima.slice(5)), 0);
     dataInput.max = isoLocal(fimUltimoMes);
     dataInput.value = isoLocal(hoje)>=INICIO_ESCALA && dentroDaBase(hoje) ? isoLocal(hoje) : INICIO_ESCALA;
@@ -710,7 +716,7 @@
         const marca = temAnotacao && !aniversario ? `<span class="marca-anotacao" title="${escaparHtml(textoAnotado)}">📝</span>` : '';
         const balaoAniversario = aniversario ? `<span class="balao-aniversario" title="${escaparHtml(textoAnotado)}">${escaparHtml(textoAnotado)}</span>` : '';
         const marcaFeriado=feriado ? `<span class="marca-feriado" title="${escaparHtml(feriado)}">${natal ? '🎄 NATAL' : 'FERIADO'}</span>` : '';
-        const marcaFerias=feriasEquipe.length ? `<span class="ferias-nomes" title="Férias: ${escaparHtml(feriasEquipe.join(', '))}">Férias: ${escaparHtml(feriasEquipe.join(', '))}</span>` : '';
+        const marcaFerias = feriasEquipe.length ? `<span class="ferias-lista-dia">${feriasEquipe.map(nome => `<span class="ferias-nome" title="Férias: ${escaparHtml(nome)}">Férias: ${escaparHtml(String(nome).trim().split(/\s+/)[0])}</span>`).join('')}</span>` : '';
         const codigoHtml = codigo && codigo!=='N' ? `<span class="codigo">${codigo}</span>` : '';
         calendario.insertAdjacentHTML('beforeend',`<button class="dia ${classe} ${selecionado} ${temAnotacao && !aniversario ? 'com-anotacao' : ''} ${natal ? 'natal' : ''} ${aniversario ? 'aniversario' : ''} ${feriasEquipe.length ? 'tem-ferias-equipe' : ''} ${ehHoje ? 'hoje-dia' : ''}" data-data="${chaveData}" title="${escaparHtml([feriado,textoAnotado,feriasEquipe.length ? 'Férias: '+feriasEquipe.join(', ') : ''].filter(Boolean).join(' • '))}"><span class="numero">${d}</span>${marcaFeriado}${marcaFerias}${balaoAniversario}${marca}${codigoHtml}</button>`);
       }
@@ -725,8 +731,8 @@
       document.querySelector('#proximo').disabled = chave>=ultima;
       mostrarResultado();
     }
-    calendario.addEventListener('click',e=>{ const botao=e.target.closest('[data-data]'); if(!botao)return; if(botao.dataset.data<INICIO_ESCALA)return; dataInput.value=botao.dataset.data; mostrarResultado(); renderizar(); });
-    dataInput.addEventListener('change',()=>{ if(!dataInput.value)return; if(dataInput.value<INICIO_ESCALA)dataInput.value=INICIO_ESCALA; if(dataInput.value>dataInput.max)dataInput.value=dataInput.max; const [a,m]=dataInput.value.split('-').map(Number); mesVisivel=new Date(a,m-1,1); renderizar(); });
+    calendario.addEventListener('click',e=>{ const botao=e.target.closest('[data-data]'); if(!botao)return; if(botao.dataset.data<dataInput.min||botao.dataset.data>dataInput.max)return; dataInput.value=botao.dataset.data; mostrarResultado(); renderizar(); });
+    dataInput.addEventListener('change',()=>{ if(!dataInput.value)return; if(dataInput.value<dataInput.min)dataInput.value=dataInput.min; if(dataInput.value>dataInput.max)dataInput.value=dataInput.max; const [a,m]=dataInput.value.split('-').map(Number); mesVisivel=new Date(a,m-1,1); renderizar(); });
     pessoa.addEventListener('change',renderizar);
     function linhaConfiguracao(id,c={}) {
       const fixo=configEquipe[id]?'data-base-fixa disabled':'';
@@ -849,7 +855,7 @@
       for(const campo of ['vigSemana','vigSabado','vigDomingo']) vig(campo).value='07:00 às 19:00';
       vig('btnSalvarVigencia').textContent='Salvar nova escala'; atualizarCamposVig(); listarVig();
     }
-    vig('vigInicio').min=dataInput.min; vig('vigInicio').max=dataInput.max;
+    vig('vigInicio').min=INICIO_ESCALA; vig('vigInicio').max=dataInput.max;
     vig('btnVigencia').addEventListener('click',()=>{
       if(!exigirSincronizacao())return;
       vig('vigPessoa').innerHTML=pessoasDisponiveis().map(id=>`<option value="${escaparHtml(id)}">${escaparHtml(configEquipe[id].nome)}</option>`).join('');
@@ -870,7 +876,7 @@
     vig('btnSalvarVigencia').addEventListener('click',async()=>{
       if(!exigirSincronizacao()||gravacaoEmAndamento||consultaEmAndamento)return;
       const cfg=configEquipe[vig('vigPessoa').value], inicio=vig('vigInicio').value;
-      if(!cfg||!inicio||inicio<dataInput.min||inicio>dataInput.max)return alert('Informe uma data de vigência válida.');
+      if(!cfg||!inicio||inicio<INICIO_ESCALA||inicio>dataInput.max)return alert('Informe uma data de vigência válida.');
       const lista=Array.isArray(cfg.historicoEscalas)?cfg.historicoEscalas:[];
       if(lista.some(v=>v.inicio===inicio&&v.inicio!==vigEditando))return alert('Já existe uma alteração nesta data. Use Editar.');
       atualizarCamposVig();
