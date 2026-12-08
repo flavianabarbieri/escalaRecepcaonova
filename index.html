@@ -141,11 +141,38 @@
     .ferias-lista-dia { display:flex; flex-direction:column; gap:3px; width:100%; min-width:0; }
     .ferias-nome { display:block; padding:3px 4px; border-radius:6px; color:#8a430c; background:#ffead1; font-size:.66rem; font-weight:800; line-height:1.2; overflow-wrap:anywhere; white-space:normal; }
     @media(max-width:700px){.dia.tem-ferias-equipe{padding-bottom:32px}.ferias-nome{font-size:.58rem;padding:3px 2px}}
+    
+    .layout-turnos {max-width:1580px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+    .layout-turnos .painel{min-width:0}
+    .lateral-turnos{display:grid;gap:12px;min-width:0}
+    .lateral-turnos h2{font-size:.9rem;color:var(--cinza);margin:0 0 2px}
+    .turno-card{background:white;border:1px solid var(--borda);border-radius:13px;overflow:hidden;box-shadow:0 5px 15px #17352a0a}
+    .turno-card summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:14px 12px;font-weight:750;font-size:.9rem;color:var(--verde-escuro);background:#e6f3ec}
+    .turno-card summary::-webkit-details-marker{display:none}
+    .turno-card summary::after{content:'+';margin-left:3px}.turno-card[open] summary::after{content:'−'}
+    .turno-card.noite summary{background:#e8efff;color:#234679}.turno-card.adm summary{background:#edf1ef;color:#455a50}
+    .turno-contagem{margin-left:auto;font-size:.72rem;background:#ffffffb0;border-radius:12px;padding:3px 7px}
+    .turno-lista{padding:6px;display:grid;gap:4px}.turno-lista p{font-size:.8rem;padding:8px;margin:0;color:var(--cinza)}
+    .turno-pessoa{width:100%;text-align:left;min-height:0;padding:10px 8px;border:1px solid transparent;background:white;font-size:.82rem;font-weight:650;overflow-wrap:anywhere}
+    .turno-pessoa small{display:block;font-weight:400;font-size:.72rem;color:var(--cinza);margin-top:4px}.turno-pessoa:hover,.turno-pessoa.ativa{background:#f0f7f3;border-color:#b8d9c6}
+    .turno-pessoa .status-ferias{color:#a84a0c}.layout-turnos footer{grid-column:1/-1}
+    @media(min-width:1300px){.layout-turnos{grid-template-columns:minmax(190px,235px) minmax(0,1fr) minmax(190px,235px)}.lateral-turnos{margin-top:56px}.layout-turnos .painel{grid-column:2;grid-row:1}.lateral-direita{grid-column:3;grid-row:1}.lateral-esquerda{grid-column:1;grid-row:1}}
+    @media(max-width:1299px){.lateral-turnos{grid-template-columns:repeat(2,minmax(0,1fr))}.lateral-turnos h2{grid-column:1/-1}.layout-turnos .painel{grid-row:3}.lateral-esquerda{grid-row:1}.lateral-direita{grid-row:2}}
+    @media(max-width:700px){.lateral-turnos{grid-template-columns:1fr}.layout-turnos{gap:10px}}
     </style>
 </head>
 <body>
-  <header><div class="wrap"><h1>Escala de Trabalho — Recepção</h1><p>Turnos A e B • 12x36 e Administrativo • Início: 14/12/2026</p></div></header>
-  <main>
+  <header><div class="wrap"><h1>Escala de Trabalho — Recepção</h1><p>Turnos A e B • Dia e Noite • 12x36 e Administrativo • Início: 14/12/2026</p></div></header>
+  <main class="layout-turnos">
+    <aside class="lateral-turnos lateral-esquerda" aria-label="Equipes diurnas"><h2>☀ Equipes diurnas</h2>
+      <details class="turno-card" data-turno="turno_a"><summary>Turno A — Dia <span class="turno-contagem"></span></summary><div class="turno-lista"></div></details>
+      <details class="turno-card" data-turno="turno_b"><summary>Turno B — Dia <span class="turno-contagem"></span></summary><div class="turno-lista"></div></details>
+      <details class="turno-card adm" data-turno="administrativo"><summary>Administrativo <span class="turno-contagem"></span></summary><div class="turno-lista"></div></details>
+    </aside>
+    <aside class="lateral-turnos lateral-direita" aria-label="Equipes noturnas"><h2>☾ Equipes noturnas</h2>
+      <details class="turno-card noite" data-turno="turno_a_noite"><summary>Turno A — Noite <span class="turno-contagem"></span></summary><div class="turno-lista"></div></details>
+      <details class="turno-card noite" data-turno="turno_b_noite"><summary>Turno B — Noite <span class="turno-contagem"></span></summary><div class="turno-lista"></div></details>
+    </aside>
     <section class="painel">
       <div id="avisoConexao" class="aviso-conexao" role="status" aria-live="polite" hidden>
         <div><strong id="avisoConexaoTitulo">Sem conexao com o servidor</strong><p id="avisoConexaoTexto"></p></div>
@@ -165,9 +192,9 @@
         <div class="vigencia-grid">
           <div><label for="vigPessoa">COLABORADOR</label><select id="vigPessoa"></select></div>
           <div><label for="vigInicio">INÍCIO DA VIGÊNCIA</label><input id="vigInicio" type="date"></div>
-          <div><label for="vigTipo">NOVA ESCALA</label><select id="vigTipo"><option value="turno_a">12x36 — Turno A</option><option value="turno_b">12x36 — Turno B</option><option value="administrativo">Administrativo — segunda a sexta</option>
+          <div><label for="vigTipo">NOVA ESCALA</label><select id="vigTipo"><option value="turno_a">12x36 — Turno A — Dia</option><option value="turno_b">12x36 — Turno B — Dia</option><option value="turno_a_noite">12x36 — Turno A — Noite</option><option value="turno_b_noite">12x36 — Turno B — Noite</option><option value="administrativo">Administrativo — segunda a sexta</option>
     </select></div>
-          <div><label for="vigSemana">HORÁRIO</label><select id="vigSemana"><option>07:00 às 19:00</option><option>06:30 às 18:30</option><option>08:00 às 17:24</option></select></div>
+          <div><label for="vigSemana">HORÁRIO</label><select id="vigSemana"><option>07:00 às 19:00</option><option>06:30 às 18:30</option><option>19:00 às 07:00</option><option>18:30 às 06:30</option><option>08:00 às 17:24</option></select></div>
           <input type="hidden" id="vigSabado"><input type="hidden" id="vigDomingo"><input type="hidden" id="vigPrimeiro" value="P">
     </div>
         <div class="config-acoes"><button class="cancelar" id="btnFecharVigencia" type="button">Fechar</button><button class="adicionar" id="btnLimparVigencia" type="button">Nova alteração</button><button class="salvar" id="btnSalvarVigencia" type="button">Salvar nova escala</button></div>
@@ -668,9 +695,9 @@
       const cfg=escalaNaData(configEquipe[pessoa.value],data), chave=isoLocal(data);
       if(!cfg || chave<INICIO_ESCALA || (cfg.admissao && chave<cfg.admissao)) return {codigo:'N',cadastro:null};
       let codigo='';
-      if(cfg.cargaHoraria==='turno_a'||cfg.cargaHoraria==='turno_b') {
+      if(['turno_a','turno_b','turno_a_noite','turno_b_noite'].includes(cfg.cargaHoraria)) {
         const par=diasEntreIso(INICIO_ESCALA,chave)%2===0;
-        codigo=par===(cfg.cargaHoraria==='turno_a')?'P':'F';
+        codigo=par===(['turno_a','turno_a_noite'].includes(cfg.cargaHoraria))?'P':'F';
       } else if(cfg.cargaHoraria==='administrativo') codigo=([0,6].includes(data.getDay())||feriadoEm(data))?'F':'';
       if(estaDeFerias(cfg,data)) codigo='FÉRIAS';
       return {codigo,cadastro:null};
@@ -700,6 +727,7 @@
       resumoTurno.textContent=`${turno==='Sem escala'?'Escala ainda não iniciada':turno} — ${formatarDataIso(isoLocal(data))}`;
       resumoTurno.style.background=turno==='Turno A'?'#e6f3ec':turno==='Turno B'?'#e8f1ff':'#edf1ef';
       resumoTurno.style.color=turno==='Turno A'?'#075d34':turno==='Turno B'?'#0756ae':'#687a72';
+      renderizarTurnos(data);
     }
     function renderizar() {
       const chave = chaveMes(mesVisivel), bloco = ESCALA[chave];
@@ -739,7 +767,7 @@
       const jornadaFixa=configEquipe[id] && isoLocal(new Date()) >= (c.admissao||INICIO_ESCALA)?fixo:'';
       const carga=c.cargaHoraria||'turno_a';
       const opcoes=Object.entries(tiposVig).map(([v,t])=>`<option value="${v}" ${v===carga?'selected':''}>${t}</option>`).join('');
-      const horas=['07:00 às 19:00','06:30 às 18:30','08:00 às 17:24'].map(h=>`<option ${h===(c.semana||'07:00 às 19:00')?'selected':''}>${h}</option>`).join('');
+      const horas=['07:00 às 19:00','06:30 às 18:30','19:00 às 07:00','18:30 às 06:30','08:00 às 17:24'].map(h=>`<option ${h===(c.semana||'07:00 às 19:00')?'selected':''} ${horariosPermitidos(carga).includes(h)?'':'disabled'}>${h}</option>`).join('');
       return `<div class="config-grid" data-id="${escaparHtml(id)}"><div><label>NOME</label><input class="cfg-nome" value="${escaparHtml(c.nome||'')}"></div><div><label>SETOR</label><input class="cfg-setor" value="${escaparHtml(c.setor||'')}"></div><div><label>TIPO DE ESCALA</label><select class="cfg-carga" ${jornadaFixa}>${opcoes}</select></div><div><label>HORÁRIO</label><select class="cfg-semana" ${jornadaFixa}>${horas}</select></div><div><label>INÍCIO DO CADASTRO</label><input type="date" class="cfg-admissao" min="${INICIO_ESCALA}" max="2030-12-31" value="${c.admissao||INICIO_ESCALA}" ${fixo}></div><button class="remover-colaborador" type="button">Remover</button>${configEquipe[id]?`<button class="configurar alterar-jornada" type="button">Alterar jornada / Histórico</button>`:""}</div>`;
     }
     function abrirConfiguracoes() {
@@ -753,7 +781,7 @@
       configLinhas.insertAdjacentHTML('beforeend',linhaConfiguracao(id));
       configLinhas.lastElementChild.querySelector('.cfg-nome').focus();
     });
-    configLinhas.addEventListener('change',e=>{if(e.target.matches('.cfg-carga')){const h=e.target.closest('[data-id]').querySelector('.cfg-semana');h.value=e.target.value==='administrativo'?'08:00 às 17:24':'07:00 às 19:00';}});
+    configLinhas.addEventListener('change',e=>{if(e.target.matches('.cfg-carga')){const h=e.target.closest('[data-id]').querySelector('.cfg-semana');atualizarOpcoesHorario(h,e.target.value);}});
     configLinhas.addEventListener('click',e=>{
       const atalho=e.target.closest('.alterar-jornada');
       if(atalho){if(!exigirSincronizacao())return; if(!confirm('Abrir histórico? Alterações ainda não salvas em Editar equipe serão descartadas.'))return; pessoa.value=atalho.closest('[data-id]').dataset.id; renderizar(); vig('btnVigencia').click(); return;}
@@ -774,7 +802,7 @@
         if(!nome && !anterior)continue;
         const carga=linha.querySelector('.cfg-carga').value, h=linha.querySelector('.cfg-semana').value, admissao=linha.querySelector('.cfg-admissao').value;
         if(!anterior && (!admissao||admissao<INICIO_ESCALA||admissao>dataInput.max))return alert('Informe uma data de início válida.');
-        if(((carga==='administrativo')!==(h==='08:00 às 17:24')))return alert('Selecione um horário compatível com a jornada.');
+        if(!horariosPermitidos(carga).includes(h))return alert('Selecione um horário compatível com a jornada.');
         const podeCorrigir=!anterior || isoLocal(new Date()) < (anterior.admissao||INICIO_ESCALA);
         novaEquipe[id]={...(anterior||{admissao,feriasPeriodos:[],historicoEscalas:[]}),...(podeCorrigir?{cargaHoraria:carga,semana:h,sabado:carga==='administrativo'?'Folga':h,domingo:carga==='administrativo'?'Folga':h}:{}),nome:nome||anterior.nome,setor:linha.querySelector('.cfg-setor').value.trim()};
       }
@@ -834,11 +862,21 @@
     function formatarDataIso(iso){return new Date(iso+'T00:00:00').toLocaleDateString('pt-BR');}
     const vig=id=>document.getElementById(id);
     let vigEditando=null;
-    const tiposVig={turno_a:'12x36 — Turno A',turno_b:'12x36 — Turno B',administrativo:'Administrativo'};
+    const tiposVig={turno_a:'12x36 — Turno A — Dia',turno_b:'12x36 — Turno B — Dia',turno_a_noite:'12x36 — Turno A — Noite',turno_b_noite:'12x36 — Turno B — Noite',administrativo:'Administrativo'};
+    function horariosPermitidos(tipo){return tipo==='administrativo'?['08:00 às 17:24']:tipo.endsWith('_noite')?['19:00 às 07:00','18:30 às 06:30']:['07:00 às 19:00','06:30 às 18:30'];}
+    function atualizarOpcoesHorario(campo,tipo){const permitidos=horariosPermitidos(tipo);for(const o of campo.options)o.disabled=!permitidos.includes(o.value);if(!permitidos.includes(campo.value))campo.value=permitidos[0];}
+    function renderizarTurnos(data){
+      const chave=isoLocal(data), referencia=chave<INICIO_ESCALA?INICIO_ESCALA:chave;
+      for(const card of document.querySelectorAll('.turno-card')){
+        const ids=pessoasDisponiveis().filter(id=>{const base=configEquipe[id];return (!base.admissao||base.admissao<=referencia)&&escalaNaData(base,new Date(referencia+'T00:00:00')).cargaHoraria===card.dataset.turno;});
+        card.querySelector('.turno-contagem').textContent=ids.length;
+        card.querySelector('.turno-lista').innerHTML=ids.map(id=>{const base=configEquipe[id], cfg=escalaNaData(base,new Date(referencia+'T00:00:00'));return `<button type="button" class="turno-pessoa ${id===pessoa.value?'ativa':''}" data-turno-pessoa="${escaparHtml(id)}" aria-pressed="${id===pessoa.value}">${escaparHtml(base.nome||id)}<small>${escaparHtml(base.setor||'')} · ${escaparHtml(cfg.semana||'')}${estaDeFerias(base,data)?' <span class="status-ferias">• Férias</span>':''}</small></button>`;}).join('')||'<p>Nenhum colaborador neste turno.</p>';
+      }
+    }
+    document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('[data-turno-pessoa]');if(!b)return;pessoa.value=b.dataset.turnoPessoa;renderizar();});
     function atualizarCamposVig() {
       const adm=vig('vigTipo').value==='administrativo', campo=vig('vigSemana');
-      for(const o of campo.options)o.disabled=adm!==(o.value==='08:00 às 17:24');
-      if(adm)campo.value='08:00 às 17:24'; else if(campo.value==='08:00 às 17:24')campo.value='07:00 às 19:00';
+      atualizarOpcoesHorario(campo,vig('vigTipo').value);
       vig('vigSabado').value=vig('vigDomingo').value=adm?'Folga':campo.value;
     }
     function listarVig() {
