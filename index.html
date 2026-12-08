@@ -681,7 +681,7 @@
     dataInput.min = `${primeira}-01`;
     const fimUltimoMes = new Date(Number(ultima.slice(0,4)), Number(ultima.slice(5)), 0);
     dataInput.max = isoLocal(fimUltimoMes);
-    dataInput.value = isoLocal(hoje)>=INICIO_ESCALA && dentroDaBase(hoje) ? isoLocal(hoje) : INICIO_ESCALA;
+    dataInput.value = dentroDaBase(hoje) ? isoLocal(hoje) : INICIO_ESCALA;
     mesVisivel=new Date(dataInput.value.slice(0,4),Number(dataInput.value.slice(5,7))-1,1);
 
     // A configuração original é a base; cada vigência substitui somente a jornada.
@@ -697,7 +697,7 @@
     }
     function situacao(data, id=pessoa.value) {
       const cfg=escalaNaData(configEquipe[id],data), chave=isoLocal(data);
-      if(!cfg || chave<INICIO_ESCALA || (cfg.admissao && chave<cfg.admissao)) return {codigo:'N',cadastro:null};
+      if(!cfg || chave<(cfg.admissao||INICIO_ESCALA)) return {codigo:'N',cadastro:null};
       let codigo='';
       if(['turno_a','turno_b','turno_a_noite','turno_b_noite'].includes(cfg.cargaHoraria)) {
         const par=diasEntreIso(INICIO_ESCALA,chave)%2===0;
@@ -726,7 +726,7 @@
       const base = cadastro ? `${identificacao} • ${horario||cadastro.escala} • ${dataLonga}` : `${identificacao} • ${tiposVig[cfg?.cargaHoraria]||''} • ${horario||'Horário não informado'} • ${dataLonga}`;
       textoResultado.textContent = `${base}${feriado ? ` • Feriado: ${feriado}` : ''}${feriasEquipe.length ? ` • De férias: ${feriasEquipe.join(', ')}` : ''}`;
       carregarAnotacao();
-      const turno=isoLocal(data)<INICIO_ESCALA?'Sem escala':diasEntreIso(INICIO_ESCALA,isoLocal(data))%2===0?'Turno A':'Turno B';
+      const turno=!pessoasDisponiveis().some(id=>isoLocal(data)>=(configEquipe[id].admissao||INICIO_ESCALA))?'Sem escala':diasEntreIso(INICIO_ESCALA,isoLocal(data))%2===0?'Turno A':'Turno B';
       const resumoTurno=document.querySelector('#resumoTurno');
       resumoTurno.textContent=`${turno==='Sem escala'?'Escala ainda não iniciada':turno} — ${formatarDataIso(isoLocal(data))}`;
       resumoTurno.style.background=turno==='Turno A'?'#e6f3ec':turno==='Turno B'?'#e8f1ff':'#edf1ef';
@@ -772,7 +772,7 @@
       const carga=c.cargaHoraria||'turno_a';
       const opcoes=Object.entries(tiposVig).map(([v,t])=>`<option value="${v}" ${v===carga?'selected':''}>${t}</option>`).join('');
       const horas=['07:00 às 19:00','06:30 às 18:30','19:00 às 07:00','18:30 às 06:30','08:00 às 17:24'].map(h=>`<option ${h===(c.semana||'07:00 às 19:00')?'selected':''} ${horariosPermitidos(carga).includes(h)?'':'disabled'}>${h}</option>`).join('');
-      return `<div class="config-grid" data-id="${escaparHtml(id)}"><div><label>NOME</label><input class="cfg-nome" value="${escaparHtml(c.nome||'')}"></div><div><label>SETOR</label><input class="cfg-setor" value="${escaparHtml(c.setor||'')}"></div><div><label>TIPO DE ESCALA</label><select class="cfg-carga" ${jornadaFixa}>${opcoes}</select></div><div><label>HORÁRIO</label><select class="cfg-semana" ${jornadaFixa}>${horas}</select></div><div><label>INÍCIO DO CADASTRO</label><input type="date" class="cfg-admissao" min="${INICIO_ESCALA}" max="2030-12-31" value="${c.admissao||INICIO_ESCALA}" ${fixo}></div><button class="remover-colaborador" type="button">Remover</button>${configEquipe[id]?`<button class="configurar alterar-jornada" type="button">Alterar jornada / Histórico</button>`:""}</div>`;
+      return `<div class="config-grid" data-id="${escaparHtml(id)}"><div><label>NOME</label><input class="cfg-nome" value="${escaparHtml(c.nome||'')}"></div><div><label>SETOR</label><input class="cfg-setor" value="${escaparHtml(c.setor||'')}"></div><div><label>TIPO DE ESCALA</label><select class="cfg-carga" ${jornadaFixa}>${opcoes}</select></div><div><label>HORÁRIO</label><select class="cfg-semana" ${jornadaFixa}>${horas}</select></div><div><label>INÍCIO DO CADASTRO</label><input type="date" class="cfg-admissao" min="${dataInput.min}" max="2030-12-31" value="${c.admissao|| (configEquipe[id]?INICIO_ESCALA:isoLocal(new Date()))}" ${fixo}></div><button class="remover-colaborador" type="button">Remover</button>${configEquipe[id]?`<button class="configurar alterar-jornada" type="button">Alterar jornada / Histórico</button>`:""}</div>`;
     }
     function abrirConfiguracoes() {
       configLinhas.innerHTML = pessoasDisponiveis().map(id=>linhaConfiguracao(id,configEquipe[id])).join('');
@@ -805,7 +805,7 @@
         const id=linha.dataset.id, anterior=configEquipe[id], nome=linha.querySelector('.cfg-nome').value.trim();
         if(!nome && !anterior)continue;
         const carga=linha.querySelector('.cfg-carga').value, h=linha.querySelector('.cfg-semana').value, admissao=linha.querySelector('.cfg-admissao').value;
-        if(!anterior && (!admissao||admissao<INICIO_ESCALA||admissao>dataInput.max))return alert('Informe uma data de início válida.');
+        if(!anterior && (!admissao||admissao<dataInput.min||admissao>dataInput.max))return alert('Informe uma data de início válida.');
         if(!horariosPermitidos(carga).includes(h))return alert('Selecione um horário compatível com a jornada.');
         const podeCorrigir=!anterior || isoLocal(new Date()) < (anterior.admissao||INICIO_ESCALA);
         novaEquipe[id]={...(anterior||{admissao,feriasPeriodos:[],historicoEscalas:[]}),...(podeCorrigir?{cargaHoraria:carga,semana:h,sabado:carga==='administrativo'?'Folga':h,domingo:carga==='administrativo'?'Folga':h}:{}),nome:nome||anterior.nome,setor:linha.querySelector('.cfg-setor').value.trim()};
@@ -827,7 +827,7 @@
     document.querySelector('#btnSalvarFerias').addEventListener('click',async()=>{
       if(!exigirSincronizacao())return;
       const cfg=configEquipe[feriasPessoa.value], inicio=feriasInicio.value, dias=Number(feriasDias.value);
-      if(!cfg||!inicio||inicio<INICIO_ESCALA||!Number.isInteger(dias)||dias<1||dias>60)return alert('Informe uma data válida e de 1 a 60 dias.');
+      if(!cfg||!inicio||inicio<dataInput.min||!Number.isInteger(dias)||dias<1||dias>60)return alert('Informe uma data válida e de 1 a 60 dias.');
       const lista=periodosFerias(cfg);if(lista.some(p=>{const n=diasEntreIso(p.inicio,inicio);return n<Number(p.dias)&&n+dias>0;}))return alert('Períodos sobrepostos.');
       cfg.feriasPeriodos=[...lista,{inicio,dias}].sort((a,b)=>a.inicio.localeCompare(b.inicio));
       localStorage.setItem(CHAVE_EQUIPE,JSON.stringify(configEquipe));await salvarDadosOnline();carregarFeriasSelecionadas();renderizar();
@@ -859,7 +859,7 @@
       await salvarDadosOnline();
       renderizar();
     });
-    document.querySelector('#btnHoje').addEventListener('click',()=>{ const alvo=dentroDaBase(hoje)&&isoLocal(hoje)>=INICIO_ESCALA?hoje:new Date(INICIO_ESCALA+'T00:00:00'); dataInput.value=isoLocal(alvo); mesVisivel=new Date(alvo.getFullYear(),alvo.getMonth(),1); renderizar(); });
+    document.querySelector('#btnHoje').addEventListener('click',()=>{ const alvo=dentroDaBase(hoje)?hoje:new Date(INICIO_ESCALA+'T00:00:00'); dataInput.value=isoLocal(alvo); mesVisivel=new Date(alvo.getFullYear(),alvo.getMonth(),1); renderizar(); });
     document.querySelector('#anterior').addEventListener('click',()=>{ mesVisivel=new Date(mesVisivel.getFullYear(),mesVisivel.getMonth()-1,1); renderizar(); });
     document.querySelector('#proximo').addEventListener('click',()=>{ mesVisivel=new Date(mesVisivel.getFullYear(),mesVisivel.getMonth()+1,1); renderizar(); });
     function exigirSincronizacao(){return conexaoConfirmada && !gravacaoPendente && !gravacaoEmAndamento && !consultaEmAndamento;}
@@ -870,9 +870,9 @@
     function horariosPermitidos(tipo){return tipo==='administrativo'?['08:00 às 17:24']:tipo.endsWith('_noite')?['19:00 às 07:00','18:30 às 06:30']:['07:00 às 19:00','06:30 às 18:30'];}
     function atualizarOpcoesHorario(campo,tipo){const permitidos=horariosPermitidos(tipo);for(const o of campo.options)o.disabled=!permitidos.includes(o.value);if(!permitidos.includes(campo.value))campo.value=permitidos[0];}
     function renderizarTurnos(data){
-      const chave=isoLocal(data), referencia=chave<INICIO_ESCALA?INICIO_ESCALA:chave;
+      const chave=isoLocal(data), referencia=chave;
       for(const card of document.querySelectorAll('.turno-card')){
-        const ids=pessoasDisponiveis().filter(id=>{const base=configEquipe[id];return (!base.admissao||base.admissao<=referencia)&&escalaNaData(base,new Date(referencia+'T00:00:00')).cargaHoraria===card.dataset.turno;});
+        const ids=pessoasDisponiveis().filter(id=>{const base=configEquipe[id];return (base.admissao||INICIO_ESCALA)<=referencia&&escalaNaData(base,new Date(referencia+'T00:00:00')).cargaHoraria===card.dataset.turno;});
         card.querySelector('.turno-contagem').textContent=ids.length;
         card.querySelector('.turno-lista').innerHTML=ids.map(id=>{
           const base=configEquipe[id], cfg=escalaNaData(base,new Date(referencia+'T00:00:00'));
@@ -902,7 +902,7 @@
       for(const campo of ['vigSemana','vigSabado','vigDomingo']) vig(campo).value='07:00 às 19:00';
       vig('btnSalvarVigencia').textContent='Salvar nova escala'; atualizarCamposVig(); listarVig();
     }
-    vig('vigInicio').min=INICIO_ESCALA; vig('vigInicio').max=dataInput.max;
+    vig('vigInicio').min=dataInput.min; vig('vigInicio').max=dataInput.max;
     vig('btnVigencia').addEventListener('click',()=>{
       if(!exigirSincronizacao())return;
       vig('vigPessoa').innerHTML=pessoasDisponiveis().map(id=>`<option value="${escaparHtml(id)}">${escaparHtml(configEquipe[id].nome)}</option>`).join('');
@@ -923,7 +923,7 @@
     vig('btnSalvarVigencia').addEventListener('click',async()=>{
       if(!exigirSincronizacao()||gravacaoEmAndamento||consultaEmAndamento)return;
       const cfg=configEquipe[vig('vigPessoa').value], inicio=vig('vigInicio').value;
-      if(!cfg||!inicio||inicio<INICIO_ESCALA||inicio>dataInput.max)return alert('Informe uma data de vigência válida.');
+      if(!cfg||!inicio||inicio<(cfg.admissao||INICIO_ESCALA)||inicio>dataInput.max)return alert('Informe uma data de vigência válida.');
       const lista=Array.isArray(cfg.historicoEscalas)?cfg.historicoEscalas:[];
       if(lista.some(v=>v.inicio===inicio&&v.inicio!==vigEditando))return alert('Já existe uma alteração nesta data. Use Editar.');
       atualizarCamposVig();
