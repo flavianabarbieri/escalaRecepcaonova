@@ -156,6 +156,10 @@
     .turno-pessoa{width:100%;text-align:left;min-height:0;padding:10px 8px;border:1px solid transparent;background:white;font-size:.82rem;font-weight:650;overflow-wrap:anywhere}
     .turno-pessoa small{display:block;font-weight:400;font-size:.72rem;color:var(--cinza);margin-top:4px}.turno-pessoa:hover,.turno-pessoa.ativa{background:#f0f7f3;border-color:#b8d9c6}
     .turno-pessoa .status-ferias{color:#a84a0c}.layout-turnos footer{grid-column:1/-1}
+    .turno-status{display:inline-flex;align-items:center;gap:5px;margin-top:7px;padding:3px 8px;border-radius:8px;font-size:.72rem;font-weight:700;line-height:1.3}
+    .turno-status::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+    .turno-status.plantao{background:#dceaff;color:#0756ae}.turno-status.folga{background:#d8f2e3;color:#075d34}.turno-status.ferias{background:#ffead1;color:#a84a0c}.turno-status.administrativo,.turno-status.sem-escala{background:#edf1ef;color:#52665b}
+
     @media(min-width:1300px){.layout-turnos{grid-template-columns:minmax(190px,235px) minmax(0,1fr) minmax(190px,235px)}.lateral-turnos{margin-top:56px}.layout-turnos .painel{grid-column:2;grid-row:1}.lateral-direita{grid-column:3;grid-row:1}.lateral-esquerda{grid-column:1;grid-row:1}}
     @media(max-width:1299px){.lateral-turnos{grid-template-columns:repeat(2,minmax(0,1fr))}.lateral-turnos h2{grid-column:1/-1}.layout-turnos .painel{grid-row:3}.lateral-esquerda{grid-row:1}.lateral-direita{grid-row:2}}
     @media(max-width:700px){.lateral-turnos{grid-template-columns:1fr}.layout-turnos{gap:10px}}
@@ -691,8 +695,8 @@
       const utc=iso=>{const [a,m,d]=iso.split('-').map(Number);return Date.UTC(a,m-1,d);};
       return Math.round((utc(fim)-utc(inicio))/86400000);
     }
-    function situacao(data) {
-      const cfg=escalaNaData(configEquipe[pessoa.value],data), chave=isoLocal(data);
+    function situacao(data, id=pessoa.value) {
+      const cfg=escalaNaData(configEquipe[id],data), chave=isoLocal(data);
       if(!cfg || chave<INICIO_ESCALA || (cfg.admissao && chave<cfg.admissao)) return {codigo:'N',cadastro:null};
       let codigo='';
       if(['turno_a','turno_b','turno_a_noite','turno_b_noite'].includes(cfg.cargaHoraria)) {
@@ -870,7 +874,12 @@
       for(const card of document.querySelectorAll('.turno-card')){
         const ids=pessoasDisponiveis().filter(id=>{const base=configEquipe[id];return (!base.admissao||base.admissao<=referencia)&&escalaNaData(base,new Date(referencia+'T00:00:00')).cargaHoraria===card.dataset.turno;});
         card.querySelector('.turno-contagem').textContent=ids.length;
-        card.querySelector('.turno-lista').innerHTML=ids.map(id=>{const base=configEquipe[id], cfg=escalaNaData(base,new Date(referencia+'T00:00:00'));return `<button type="button" class="turno-pessoa ${id===pessoa.value?'ativa':''}" data-turno-pessoa="${escaparHtml(id)}" aria-pressed="${id===pessoa.value}">${escaparHtml(base.nome||id)}<small>${escaparHtml(base.setor||'')} · ${escaparHtml(cfg.semana||'')}${estaDeFerias(base,data)?' <span class="status-ferias">• Férias</span>':''}</small></button>`;}).join('')||'<p>Nenhum colaborador neste turno.</p>';
+        card.querySelector('.turno-lista').innerHTML=ids.map(id=>{
+          const base=configEquipe[id], cfg=escalaNaData(base,new Date(referencia+'T00:00:00'));
+          const codigo=situacao(data,id).codigo;
+          const [rotulo, estilo]=codigo==='FÉRIAS'?['Férias','ferias']:codigo==='P'?['Plantão','plantao']:codigo==='F'?['Folga','folga']:codigo==='N'?['Sem escala','sem-escala']:['Expediente administrativo','administrativo'];
+          return `<button type="button" class="turno-pessoa ${id===pessoa.value?'ativa':''}" data-turno-pessoa="${escaparHtml(id)}" aria-pressed="${id===pessoa.value}">${escaparHtml(base.nome||id)}<small>${escaparHtml(base.setor||'')} · ${escaparHtml(cfg.semana||'')}</small><span class="turno-status ${estilo}">${rotulo}</span></button>`;
+        }).join('')||'<p>Nenhum colaborador neste turno.</p>';
       }
     }
     document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('[data-turno-pessoa]');if(!b)return;pessoa.value=b.dataset.turnoPessoa;renderizar();});
